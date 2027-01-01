@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 ns.ADDON_NAME = addonName
 ns.TITLE = "RG's Simple Unit Frames"
-ns.VERSION = "0.1.0"
+ns.VERSION = "0.1.1"
 ns.FLAT_TEX = "Interface\\BUTTONS\\WHITE8X8"
 ns.FONT_PATH = "Fonts\\FRIZQT__.TTF"
 ns.RAID_ICON_TEX = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
@@ -179,6 +179,16 @@ function ns.CreateFlatBackdrop(frame, bgR, bgG, bgB, bgA)
     mk("TOPLEFT", "BOTTOMLEFT", 1, nil)
     mk("TOPRIGHT", "BOTTOMRIGHT", 1, nil)
     frame._rgBorders = borders
+end
+
+function ns.ApplyCleanFont(fs, size)
+    fs:SetFont(ns.FONT_PATH, size, "")
+    if fs.SetShadowOffset then
+        fs:SetShadowOffset(0, 0)
+    end
+    if fs.SetShadowColor then
+        fs:SetShadowColor(0, 0, 0, 0)
+    end
 end
 
 function ns.SetBorderColor(frame, r, g, b, a)

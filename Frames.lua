@@ -154,29 +154,30 @@ end
 local function UpdatePortraitLayout(uf)
     local cfg = FRAME_CONFIG[uf.unit]
     local showPortrait = ns.db and ns.db.showPortraits and uf.portrait
-    local pSize = cfg.height - 6
+    local pSize = cfg.height - 2
     if showPortrait then
+        uf.portrait:SetSize(pSize, pSize)
         uf.portrait:Show()
         if uf.portraitBg then uf.portraitBg:Show() end
         if cfg.portraitSide == "LEFT" then
             uf.portrait:ClearAllPoints()
-            uf.portrait:SetPoint("LEFT", uf, "LEFT", 3, 0)
+            uf.portrait:SetPoint("LEFT", uf, "LEFT", 1, 0)
             uf.barsHolder:ClearAllPoints()
-            uf.barsHolder:SetPoint("TOPLEFT", uf, "TOPLEFT", pSize + 6, -3)
-            uf.barsHolder:SetPoint("BOTTOMRIGHT", uf, "BOTTOMRIGHT", -3, 3)
+            uf.barsHolder:SetPoint("TOPLEFT", uf, "TOPLEFT", pSize + 1, -1)
+            uf.barsHolder:SetPoint("BOTTOMRIGHT", uf, "BOTTOMRIGHT", -1, 1)
         else
             uf.portrait:ClearAllPoints()
-            uf.portrait:SetPoint("RIGHT", uf, "RIGHT", -3, 0)
+            uf.portrait:SetPoint("RIGHT", uf, "RIGHT", -1, 0)
             uf.barsHolder:ClearAllPoints()
-            uf.barsHolder:SetPoint("TOPLEFT", uf, "TOPLEFT", 3, -3)
-            uf.barsHolder:SetPoint("BOTTOMRIGHT", uf, "BOTTOMRIGHT", -(pSize + 6), 3)
+            uf.barsHolder:SetPoint("TOPLEFT", uf, "TOPLEFT", 1, -1)
+            uf.barsHolder:SetPoint("BOTTOMRIGHT", uf, "BOTTOMRIGHT", -(pSize + 1), 1)
         end
     else
         if uf.portrait then uf.portrait:Hide() end
         if uf.portraitBg then uf.portraitBg:Hide() end
         uf.barsHolder:ClearAllPoints()
-        uf.barsHolder:SetPoint("TOPLEFT", uf, "TOPLEFT", 3, -3)
-        uf.barsHolder:SetPoint("BOTTOMRIGHT", uf, "BOTTOMRIGHT", -3, 3)
+        uf.barsHolder:SetPoint("TOPLEFT", uf, "TOPLEFT", 1, -1)
+        uf.barsHolder:SetPoint("BOTTOMRIGHT", uf, "BOTTOMRIGHT", -1, 1)
     end
 end
 
@@ -233,7 +234,7 @@ function Frames.UpdateUnit(uf)
         pcall(uf.healthBar.SetValue, uf.healthBar, hp)
     end
     local hr, hg, hb = ns.GetHealthColor(unit)
-    uf.healthBar:SetStatusBarColor(hr, hg, hb, 1)
+    uf.healthBar:SetStatusBarColor(hr * 0.78, hg * 0.78, hb * 0.78, 1)
 
     local isDead = false
     if UnitIsDeadOrGhost then
@@ -258,6 +259,9 @@ function Frames.UpdateUnit(uf)
         if sHp and sMax and sMax > 0 then
             local pct = math_floor((sHp / sMax) * 100 + 0.5)
             uf.hpText:SetText(string_format("%s (%d%%)", ns.FormatShortNumber(sHp), pct))
+        elseif hp ~= nil then
+            local okF = pcall(uf.hpText.SetText, uf.hpText, hp)
+            if not okF then uf.hpText:SetText("") end
         else
             uf.hpText:SetText("")
         end
@@ -271,13 +275,16 @@ function Frames.UpdateUnit(uf)
         pcall(uf.powerBar.SetValue, uf.powerBar, pw)
     end
     local pr, pg, pb = ns.GetPowerColor(unit)
-    uf.powerBar:SetStatusBarColor(pr, pg, pb, 1)
+    uf.powerBar:SetStatusBarColor(pr * 0.82, pg * 0.82, pb * 0.82, 1)
 
     local sPw = ns.SafeNumber(pw)
     local sMaxPw = ns.SafeNumber(maxPw)
     if uf.powerText then
         if sPw and sMaxPw and sMaxPw > 0 then
             uf.powerText:SetText(ns.FormatShortNumber(sPw))
+        elseif pw ~= nil then
+            local okF = pcall(uf.powerText.SetText, uf.powerText, pw)
+            if not okF then uf.powerText:SetText("") end
         else
             uf.powerText:SetText("")
         end
@@ -350,7 +357,7 @@ local function CreateUnitFrame(unit)
     local powerH = (unit == "pet") and 7 or 10
     local healthBar = CreateFrame("StatusBar", nil, barsHolder)
     healthBar:SetPoint("TOPLEFT", barsHolder, "TOPLEFT", 0, 0)
-    healthBar:SetPoint("BOTTOMRIGHT", barsHolder, "BOTTOMRIGHT", 0, powerH + 2)
+    healthBar:SetPoint("BOTTOMRIGHT", barsHolder, "BOTTOMRIGHT", 0, powerH)
     healthBar:SetStatusBarTexture(ns.FLAT_TEX)
     healthBar:SetStatusBarColor(0.24, 0.78, 0.38, 1)
     local hBg = healthBar:CreateTexture(nil, "BACKGROUND")
@@ -360,7 +367,7 @@ local function CreateUnitFrame(unit)
     uf.healthBar = healthBar
 
     local powerBar = CreateFrame("StatusBar", nil, barsHolder)
-    powerBar:SetPoint("TOPLEFT", healthBar, "BOTTOMLEFT", 0, -2)
+    powerBar:SetPoint("TOPLEFT", healthBar, "BOTTOMLEFT", 0, 0)
     powerBar:SetPoint("BOTTOMRIGHT", barsHolder, "BOTTOMRIGHT", 0, 0)
     powerBar:SetStatusBarTexture(ns.FLAT_TEX)
     powerBar:SetStatusBarColor(0.20, 0.56, 0.96, 1)
@@ -373,29 +380,29 @@ local function CreateUnitFrame(unit)
     -- Text overlays
     local fontSize = (unit == "pet") and 10 or 11
     local nameText = healthBar:CreateFontString(nil, "OVERLAY")
-    nameText:SetFont(ns.FONT_PATH, fontSize, "OUTLINE")
+    ns.ApplyCleanFont(nameText, fontSize)
     nameText:SetPoint("TOPLEFT", healthBar, "TOPLEFT", 4, -3)
-    nameText:SetPoint("RIGHT", healthBar, "RIGHT", -56, 0)
+    nameText:SetPoint("RIGHT", healthBar, "RIGHT", (unit == "pet") and -26 or -32, 0)
     nameText:SetJustifyH("LEFT")
     nameText:SetWordWrap(false)
     uf.nameText = nameText
 
     local hpText = healthBar:CreateFontString(nil, "OVERLAY")
-    hpText:SetFont(ns.FONT_PATH, (unit == "pet") and 9 or 10, "OUTLINE")
+    ns.ApplyCleanFont(hpText, (unit == "pet") and 9 or 10)
     hpText:SetPoint("BOTTOMRIGHT", healthBar, "BOTTOMRIGHT", -4, 2)
     hpText:SetJustifyH("RIGHT")
     uf.hpText = hpText
 
     local levelText = healthBar:CreateFontString(nil, "OVERLAY")
-    levelText:SetFont(ns.FONT_PATH, 9, "OUTLINE")
+    ns.ApplyCleanFont(levelText, 9)
     levelText:SetPoint("TOPRIGHT", healthBar, "TOPRIGHT", -4, -3)
     levelText:SetJustifyH("RIGHT")
-    levelText:SetTextColor(0.95, 0.85, 0.35, 1)
+    levelText:SetTextColor(1, 0.92, 0.55, 1)
     uf.levelText = levelText
 
     if unit ~= "pet" then
         local powerText = powerBar:CreateFontString(nil, "OVERLAY")
-        powerText:SetFont(ns.FONT_PATH, 8, "OUTLINE")
+        ns.ApplyCleanFont(powerText, 8)
         powerText:SetPoint("RIGHT", powerBar, "RIGHT", -4, 0)
         powerText:SetJustifyH("RIGHT")
         uf.powerText = powerText
@@ -404,7 +411,7 @@ local function CreateUnitFrame(unit)
     -- Threat percentage text above target frame
     if unit == "target" then
         local threatText = uf:CreateFontString(nil, "OVERLAY")
-        threatText:SetFont(ns.FONT_PATH, 10, "OUTLINE")
+        ns.ApplyCleanFont(threatText, 10)
         threatText:SetPoint("BOTTOMRIGHT", uf, "TOPRIGHT", -2, 2)
         threatText:SetJustifyH("RIGHT")
         uf.threatText = threatText

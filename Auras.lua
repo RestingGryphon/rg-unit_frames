@@ -37,7 +37,7 @@ local function CreateAuraIcon(parent)
     btn.cd = cd
 
     local count = btn:CreateFontString(nil, "OVERLAY")
-    count:SetFont(ns.FONT_PATH, 9, "OUTLINE")
+    ns.ApplyCleanFont(count, 9)
     count:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 1)
     count:SetTextColor(1, 1, 1, 1)
     btn.count = count

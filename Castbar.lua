@@ -49,14 +49,14 @@ function Castbar.Create(parentFrame, unit, width)
     cb.icon = icon
 
     local bar = CreateFrame("StatusBar", nil, cb)
-    bar:SetPoint("TOPLEFT", icon, "TOPRIGHT", 1, 0)
+    bar:SetPoint("TOPLEFT", icon, "TOPRIGHT", 0, 0)
     bar:SetPoint("BOTTOMRIGHT", cb, "BOTTOMRIGHT", -1, 1)
     bar:SetStatusBarTexture(ns.FLAT_TEX)
     bar:SetStatusBarColor(0.28, 0.68, 0.96, 1)
     cb.bar = bar
 
     local text = bar:CreateFontString(nil, "OVERLAY")
-    text:SetFont(ns.FONT_PATH, 10, "OUTLINE")
+    ns.ApplyCleanFont(text, 10)
     text:SetPoint("LEFT", bar, "LEFT", 4, 0)
     text:SetPoint("RIGHT", bar, "RIGHT", -34, 0)
     text:SetJustifyH("LEFT")
@@ -64,7 +64,7 @@ function Castbar.Create(parentFrame, unit, width)
     cb.text = text
 
     local timer = bar:CreateFontString(nil, "OVERLAY")
-    timer:SetFont(ns.FONT_PATH, 10, "OUTLINE")
+    ns.ApplyCleanFont(timer, 10)
     timer:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
     timer:SetJustifyH("RIGHT")
     cb.timer = timer
