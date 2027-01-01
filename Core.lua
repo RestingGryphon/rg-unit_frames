@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 ns.ADDON_NAME = addonName
 ns.TITLE = "RG's Simple Unit Frames"
-ns.VERSION = "0.2.1"
+ns.VERSION = "0.3.0"
 ns.FLAT_TEX = "Interface\\BUTTONS\\WHITE8X8"
 ns.FONT_PATH = "Fonts\\FRIZQT__.TTF"
 ns.RAID_ICON_TEX = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
@@ -37,10 +37,14 @@ ns.DEFAULTS = {
     showThreat = true,
     showStatusIcons = true,
     showRaidIcons = true,
+    showToT = true,
+    showToTT = true,
     positions = {
         player = { point = "CENTER", relPoint = "CENTER", x = -230, y = -165 },
         target = { point = "CENTER", relPoint = "CENTER", x = 230, y = -165 },
-        pet    = { point = "CENTER", relPoint = "CENTER", x = -265, y = -235 },
+        pet                = { point = "CENTER", relPoint = "CENTER", x = -265, y = -235 },
+        targettarget       = { point = "CENTER", relPoint = "CENTER", x = 355, y = -205 },
+        targettargettarget = { point = "CENTER", relPoint = "CENTER", x = 355, y = -238 },
     },
 }
 

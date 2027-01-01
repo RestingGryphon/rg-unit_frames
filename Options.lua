@@ -131,6 +131,24 @@ function Options.Init()
             if ns.Frames then ns.Frames.RefreshAll() end
         end)
 
+    AddCheckbox(cat, "RGUF_SHOW_TOT", "Show Target-of-Target",
+        "Display a compact frame showing who your target is targeting.",
+        true,
+        function() return ns.db.showToT ~= false end,
+        function(v)
+            ns.db.showToT = v and true or false
+            if ns.Frames and ns.Frames.ApplySecondaryWatches then ns.Frames.ApplySecondaryWatches() end
+        end)
+
+    AddCheckbox(cat, "RGUF_SHOW_TOTT", "Show Target-of-Target's-Target",
+        "Display a compact frame showing who your target's target is targeting.",
+        true,
+        function() return ns.db.showToTT ~= false end,
+        function(v)
+            ns.db.showToTT = v and true or false
+            if ns.Frames and ns.Frames.ApplySecondaryWatches then ns.Frames.ApplySecondaryWatches() end
+        end)
+
     AddCheckbox(cat, "RGUF_RAID_ICONS", "Show Raid Target Markers",
         "Display raid marker icons (skull, cross, star, etc.) above frames.",
         true,

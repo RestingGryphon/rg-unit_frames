@@ -49,7 +49,9 @@ local threatTargetKey = nil
 local FRAME_CONFIG = {
     player = { globalName = "RGUnitFramesPlayer", width = 220, height = 52, portraitSide = "LEFT",  hasCastbar = true,  hasAuras = true },
     target = { globalName = "RGUnitFramesTarget", width = 220, height = 52, portraitSide = "RIGHT", hasCastbar = true,  hasAuras = true },
-    pet    = { globalName = "RGUnitFramesPet",    width = 150, height = 38, portraitSide = "LEFT",  hasCastbar = false, hasAuras = false },
+    pet                = { globalName = "RGUnitFramesPet",                width = 150, height = 38, portraitSide = "LEFT",  hasCastbar = false, hasAuras = false, compact = false },
+    targettarget       = { globalName = "RGUnitFramesTargetTarget",       width = 135, height = 28, portraitSide = "RIGHT", hasCastbar = false, hasAuras = false, compact = true },
+    targettargettarget = { globalName = "RGUnitFramesTargetTargetTarget", width = 120, height = 24, portraitSide = "RIGHT", hasCastbar = false, hasAuras = false, compact = true },
 }
 
 local function UpdateUnitThreat(uf)
@@ -216,7 +218,7 @@ end
 
 local function UpdatePortraitLayout(uf)
     local cfg = FRAME_CONFIG[uf.unit]
-    local showPortrait = ns.db and ns.db.showPortraits and uf.portrait
+    local showPortrait = (not cfg.compact) and ns.db and ns.db.showPortraits and uf.portrait
     local pSize = cfg.height - 2
     if showPortrait then
         uf.portrait:SetSize(pSize, pSize)
@@ -249,6 +251,7 @@ function Frames.UpdateUnit(uf)
         return
     end
     local unit = uf.unit
+    local cfg = FRAME_CONFIG[unit] or {}
     local okE, exists = pcall(UnitExists, unit)
     if not okE or ns.SafeBool(exists) ~= true then
         return
@@ -287,7 +290,7 @@ function Frames.UpdateUnit(uf)
         end
     end
     uf.nameText:SetText(name)
-    uf.levelText:SetText(lvlText .. tag)
+    if cfg.compact then uf.levelText:SetText("") else uf.levelText:SetText(lvlText .. tag) end
 
     -- Health (pass raw values straight to StatusBar for 12.x secret-number compatibility)
     local okH, hp = pcall(UnitHealth, unit)
@@ -446,7 +449,7 @@ local function CreateUnitFrame(unit)
     local barsHolder = CreateFrame("Frame", nil, uf)
     uf.barsHolder = barsHolder
 
-    local powerH = (unit == "pet") and 7 or 10
+    local powerH = cfg.compact and 4 or ((unit == "pet") and 7 or 10)
     local healthBar = CreateFrame("StatusBar", nil, barsHolder)
     healthBar:SetPoint("TOPLEFT", barsHolder, "TOPLEFT", 0, 0)
     healthBar:SetPoint("BOTTOMRIGHT", barsHolder, "BOTTOMRIGHT", 0, powerH)
@@ -470,7 +473,7 @@ local function CreateUnitFrame(unit)
     uf.powerBar = powerBar
 
     -- Text overlays
-    local fontSize = (unit == "pet") and 10 or 11
+    local fontSize = cfg.compact and 9 or ((unit == "pet") and 10 or 11)
     local nameText = healthBar:CreateFontString(nil, "OVERLAY")
     ns.ApplyCleanFont(nameText, fontSize)
     nameText:SetPoint("TOPLEFT", healthBar, "TOPLEFT", 4, -3)
@@ -492,7 +495,7 @@ local function CreateUnitFrame(unit)
     levelText:SetTextColor(1, 0.92, 0.55, 1)
     uf.levelText = levelText
 
-    if unit ~= "pet" then
+    if (not cfg.compact) and unit ~= "pet" then
         local powerText = powerBar:CreateFontString(nil, "OVERLAY")
         ns.ApplyCleanFont(powerText, 8)
         powerText:SetPoint("RIGHT", powerBar, "RIGHT", -4, 0)
@@ -709,8 +712,43 @@ function Frames.FlushPending()
     end
 end
 
+local totPollFrame = nil
+local totPollAcc = 0
+local function StartToTPoll()
+    if totPollFrame then return end
+    totPollFrame = CreateFrame("Frame")
+    totPollFrame:SetScript("OnUpdate", function(_, elapsed)
+        totPollAcc = totPollAcc + elapsed
+        if totPollAcc < 0.15 then return end
+        totPollAcc = 0
+        local tot = unitFrames["targettarget"]
+        if tot and tot.IsShown and tot:IsShown() then Frames.UpdateUnit(tot) end
+        local tott = unitFrames["targettargettarget"]
+        if tott and tott.IsShown and tott:IsShown() then Frames.UpdateUnit(tott) end
+    end)
+end
+
+function Frames.ApplySecondaryWatches()
+    if InCombatLockdown and InCombatLockdown() then return end
+    local map = {
+        targettarget = (not ns.db) or (ns.db.showToT ~= false),
+        targettargettarget = (not ns.db) or (ns.db.showToTT ~= false),
+    }
+    for unit, want in pairs(map) do
+        local uf = unitFrames[unit]
+        if uf then
+            if want and RegisterUnitWatch then
+                RegisterUnitWatch(uf)
+            elseif UnregisterUnitWatch then
+                UnregisterUnitWatch(uf)
+                uf:Hide()
+            end
+        end
+    end
+end
+
 function Frames.Init()
-    local order = { "player", "target", "pet" }
+    local order = { "player", "target", "pet", "targettarget", "targettargettarget" }
     for i = 1, #order do
         local unit = order[i]
         if not unitFrames[unit] then
@@ -719,10 +757,14 @@ function Frames.Init()
             if unit == "player" then
                 uf:Show()
             elseif RegisterUnitWatch then
-                RegisterUnitWatch(uf)
+                local enabled = true
+                if unit == "targettarget" then enabled = (not ns.db) or (ns.db.showToT ~= false) end
+                if unit == "targettargettarget" then enabled = (not ns.db) or (ns.db.showToTT ~= false) end
+                if enabled then RegisterUnitWatch(uf) else uf:Hide() end
             end
         end
     end
     Frames.ApplyAllPositions()
     Frames.RefreshAll()
+    StartToTPoll()
 end

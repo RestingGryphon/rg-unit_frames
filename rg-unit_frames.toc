@@ -1,8 +1,8 @@
 ## Interface: 120100, 120105, 120107, 16001, 11508, 11509
 ## Title: RG's Simple Unit Frames
-## Notes: Clean flat modern Player, Target, and Pet unit frames with portraits, cast bars, auras, threat, status/raid icons, and RG's Simple Profiles position sync.
+## Notes: Clean flat modern Player, Target, Pet, Target-of-Target, and Target-of-Target's-Target unit frames with portraits, cast bars, auras, threat, status/raid icons, and RG's Simple Profiles sync.
 ## Author: Resting Gryphon
-## Version: 0.2.1
+## Version: 0.3.0
 ## IconTexture: Interface\Icons\INV_Misc_Head_Human_01
 ## X-License: MIT
 ## SavedVariables: RGUnitFramesDB
