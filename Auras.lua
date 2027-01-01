@@ -2,6 +2,8 @@ local _, ns = ...
 
 local pcall = pcall
 local type = type
+local ipairs = ipairs
+local tostring = tostring
 local math_floor = math.floor
 
 local CreateFrame = CreateFrame
@@ -212,3 +214,28 @@ function Auras.Update(holder, show)
     end
 end
 
+
+function Auras.PrintDebug(unit)
+    unit = unit or "target"
+    ns.Print("Aura debug (" .. tostring(unit) .. "):")
+    ns.Print("  showTargetAuras=" .. tostring(ns.db and ns.db.showTargetAuras) .. " C_UnitAuras=" .. tostring(C_UnitAuras ~= nil))
+    for _, flt in ipairs({ "HELPFUL", "HARMFUL" }) do
+        local found = 0
+        for i = 1, 5 do
+            if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+                local ok, d = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, flt)
+                if ok and d ~= nil then
+                    found = found + 1
+                    local okI, ic = pcall(function() return d.icon end)
+                    local okN, nm = pcall(function() return d.name end)
+                    ns.Print(string.format("  %s #%d: ok=%s type=%s sec=%s name=%s icon=%s", flt, i, tostring(ok), type(d), tostring(ns.IsSecret(d)), tostring(okN and (ns.SafeString(nm) or "<sec>")), tostring(okI and (ns.SafeNumber(ic) or ns.SafeString(ic) or "<sec>"))))
+                end
+            end
+        end
+        if found == 0 then ns.Print("  " .. flt .. ": 0 found via GetAuraDataByIndex") end
+        if C_UnitAuras and C_UnitAuras.GetUnitAuras then
+            local okU, list = pcall(C_UnitAuras.GetUnitAuras, unit, flt)
+            ns.Print(string.format("  %s GetUnitAuras: ok=%s type=%s count=%s", flt, tostring(okU), type(list), tostring(okU and type(list) == "table" and #list or "n/a")))
+        end
+    end
+end
