@@ -218,24 +218,30 @@ end
 function Auras.PrintDebug(unit)
     unit = unit or "target"
     ns.Print("Aura debug (" .. tostring(unit) .. "):")
-    ns.Print("  showTargetAuras=" .. tostring(ns.db and ns.db.showTargetAuras) .. " C_UnitAuras=" .. tostring(C_UnitAuras ~= nil))
-    for _, flt in ipairs({ "HELPFUL", "HARMFUL" }) do
-        local found = 0
-        for i = 1, 5 do
-            if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-                local ok, d = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, flt)
-                if ok and d ~= nil then
-                    found = found + 1
-                    local okI, ic = pcall(function() return d.icon end)
-                    local okN, nm = pcall(function() return d.name end)
-                    ns.Print(string.format("  %s #%d: ok=%s type=%s sec=%s name=%s icon=%s", flt, i, tostring(ok), type(d), tostring(ns.IsSecret(d)), tostring(okN and (ns.SafeString(nm) or "<sec>")), tostring(okI and (ns.SafeNumber(ic) or ns.SafeString(ic) or "<sec>"))))
-                end
-            end
-        end
-        if found == 0 then ns.Print("  " .. flt .. ": 0 found via GetAuraDataByIndex") end
-        if C_UnitAuras and C_UnitAuras.GetUnitAuras then
-            local okU, list = pcall(C_UnitAuras.GetUnitAuras, unit, flt)
-            ns.Print(string.format("  %s GetUnitAuras: ok=%s type=%s count=%s", flt, tostring(okU), type(list), tostring(okU and type(list) == "table" and #list or "n/a")))
-        end
+    local okE, ex = pcall(UnitExists, unit)
+    ns.Print("  exists=" .. tostring(okE and ex) .. " C_UnitAuras=" .. tostring(C_UnitAuras ~= nil))
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        local ok, r = pcall(C_UnitAuras.GetAuraDataByIndex, unit, 1, "HARMFUL")
+        ns.Print("  GetAuraDataByIndex(HARMFUL,1): ok=" .. tostring(ok) .. " res=" .. tostring(type(r) == "table" and "table" or r))
+    end
+    if C_UnitAuras and C_UnitAuras.GetDebuffDataByIndex then
+        local ok, r = pcall(C_UnitAuras.GetDebuffDataByIndex, unit, 1)
+        ns.Print("  GetDebuffDataByIndex(1): ok=" .. tostring(ok) .. " res=" .. tostring(type(r) == "table" and "table" or r))
+    end
+    if C_UnitAuras and C_UnitAuras.GetUnitAuras then
+        local ok, r = pcall(C_UnitAuras.GetUnitAuras, unit, "HARMFUL")
+        ns.Print("  GetUnitAuras(HARMFUL): ok=" .. tostring(ok) .. " res=" .. tostring(type(r) == "table" and ("table#" .. #r) or r))
+    end
+    if C_UnitAuras and C_UnitAuras.GetAuraSlots then
+        local ok, a, b = pcall(C_UnitAuras.GetAuraSlots, unit, "HARMFUL")
+        ns.Print("  GetAuraSlots(HARMFUL): ok=" .. tostring(ok) .. " a=" .. tostring(a) .. " b=" .. tostring(b))
+    end
+    if UnitDebuff then
+        local ok, n, ic = pcall(UnitDebuff, unit, 1)
+        ns.Print("  UnitDebuff(1): ok=" .. tostring(ok) .. " n=" .. tostring(n) .. " ic=" .. tostring(ic))
+    end
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID then
+        ns.Print("  GetAuraDataByAuraInstanceID=exists")
     end
 end
+
