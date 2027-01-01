@@ -2,10 +2,11 @@ local addonName, ns = ...
 
 ns.ADDON_NAME = addonName
 ns.TITLE = "RG's Simple Unit Frames"
-ns.VERSION = "0.1.2"
+ns.VERSION = "0.1.3"
 ns.FLAT_TEX = "Interface\\BUTTONS\\WHITE8X8"
 ns.FONT_PATH = "Fonts\\FRIZQT__.TTF"
 ns.RAID_ICON_TEX = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
+ns.TRIANGLE_TEX = "Interface\\AddOns\\rg-unit_frames\\Textures\\Triangle"
 
 local pcall = pcall
 local pairs = pairs

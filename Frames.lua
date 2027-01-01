@@ -59,6 +59,7 @@ local function UpdateUnitThreat(uf)
     if not ns.db or not ns.db.showThreat then
         ns.SetBorderColor(uf, 0.12, 0.12, 0.15, 1)
         if uf.threatText then uf.threatText:SetText("") end
+        if uf.threatArrow then uf.threatArrow:Hide() end
         return
     end
 
@@ -105,7 +106,7 @@ local function UpdateUnitThreat(uf)
             kept[#kept + 1] = { t = now, pct = pct }
             threatHistory = kept
 
-            local arrow = ""
+            local trend = 0
             local ref = nil
             for i = 1, #threatHistory do
                 local s = threatHistory[i]
@@ -117,21 +118,36 @@ local function UpdateUnitThreat(uf)
             if ref then
                 local delta = pct - ref.pct
                 if delta > 0.5 then
-                    arrow = " ▲"
+                    trend = 1
                 elseif delta < -0.5 then
-                    arrow = " ▼"
+                    trend = -1
                 end
             end
 
-            uf.threatText:SetText(string_format("%d%%%s", math_floor(pct + 0.5), arrow))
-            -- White by default; red when approaching or taking threat
-            if (status and status >= 2) or pct >= 85 then
-                uf.threatText:SetTextColor(1.0, 0.25, 0.25, 1)
-            else
-                uf.threatText:SetTextColor(1.0, 1.0, 1.0, 1)
+            local highThreat = (status and status >= 2) or pct >= 85
+            local tr, tg, tb = 1.0, 1.0, 1.0
+            if highThreat then
+                tr, tg, tb = 1.0, 0.25, 0.25
+            end
+            uf.threatText:SetText(string_format("%d%%", math_floor(pct + 0.5)))
+            uf.threatText:SetTextColor(tr, tg, tb, 1)
+
+            if uf.threatArrow then
+                if trend == 1 then
+                    uf.threatArrow:SetTexCoord(0, 1, 0, 1)
+                    uf.threatArrow:SetVertexColor(1.0, 0.30, 0.30, 1)
+                    uf.threatArrow:Show()
+                elseif trend == -1 then
+                    uf.threatArrow:SetTexCoord(0, 1, 1, 0)
+                    uf.threatArrow:SetVertexColor(0.35, 0.92, 0.48, 1)
+                    uf.threatArrow:Show()
+                else
+                    uf.threatArrow:Hide()
+                end
             end
         else
             uf.threatText:SetText("")
+            if uf.threatArrow then uf.threatArrow:Hide() end
         end
     end
 end
@@ -486,9 +502,16 @@ local function CreateUnitFrame(unit)
     if unit == "target" then
         local threatText = uf:CreateFontString(nil, "OVERLAY")
         ns.ApplyCleanFont(threatText, 10)
-        threatText:SetPoint("BOTTOMRIGHT", uf, "TOPRIGHT", -2, 2)
+        threatText:SetPoint("BOTTOMRIGHT", uf, "TOPRIGHT", -13, 2)
         threatText:SetJustifyH("RIGHT")
         uf.threatText = threatText
+
+        local threatArrow = uf:CreateTexture(nil, "OVERLAY")
+        threatArrow:SetSize(8, 8)
+        threatArrow:SetPoint("LEFT", threatText, "RIGHT", 2, 0)
+        threatArrow:SetTexture(ns.TRIANGLE_TEX)
+        threatArrow:Hide()
+        uf.threatArrow = threatArrow
     end
 
     -- Status icons
