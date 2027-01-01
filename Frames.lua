@@ -359,6 +359,8 @@ function Frames.UpdateUnit(uf)
         if sPw and sMaxPw and sMaxPw > 0 then
             local pct = math_floor((sPw / sMaxPw) * 100 + 0.5)
             uf.powerText:SetText(string_format("%s/%s (%d%%)", ns.FormatShortNumber(sPw), ns.FormatShortNumber(sMaxPw), pct))
+        elseif sMaxPw == 0 then
+            uf.powerText:SetText("")
         elseif pw ~= nil and maxPw ~= nil then
             local pctVal = nil
             if UnitPowerPercent then

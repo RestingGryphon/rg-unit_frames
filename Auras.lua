@@ -10,7 +10,7 @@ local C_UnitAuras = C_UnitAuras
 local Auras = {}
 ns.Auras = Auras
 
-local ICON_SIZE = 18
+local ICON_SIZE = 24
 local MAX_DEBUFFS = 12
 local MAX_BUFFS = 8
 
@@ -38,6 +38,10 @@ local function InitAuraButton(button, br, bg, bb)
     cd:SetAllPoints(icon)
     cd:SetReverse(true)
     cd:SetHideCountdownNumbers(false)
+    if cd.GetRegions then
+        local r = cd:GetRegions()
+        if r and r.SetFont then pcall(r.SetFont, r, ns.FONT_PATH, 10, "OUTLINE") end
+    end
     pcall(button.SetDurationCooldown, button, cd)
 
     local count = button:CreateFontString(nil, "OVERLAY")
