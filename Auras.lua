@@ -213,35 +213,3 @@ function Auras.Update(holder, show)
         end
     end
 end
-
-
-function Auras.PrintDebug(unit)
-    unit = unit or "target"
-    ns.Print("Aura debug (" .. tostring(unit) .. "):")
-    local okE, ex = pcall(UnitExists, unit)
-    ns.Print("  exists=" .. tostring(okE and ex) .. " C_UnitAuras=" .. tostring(C_UnitAuras ~= nil))
-    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-        local ok, r = pcall(C_UnitAuras.GetAuraDataByIndex, unit, 1, "HARMFUL")
-        ns.Print("  GetAuraDataByIndex(HARMFUL,1): ok=" .. tostring(ok) .. " res=" .. tostring(type(r) == "table" and "table" or r))
-    end
-    if C_UnitAuras and C_UnitAuras.GetDebuffDataByIndex then
-        local ok, r = pcall(C_UnitAuras.GetDebuffDataByIndex, unit, 1)
-        ns.Print("  GetDebuffDataByIndex(1): ok=" .. tostring(ok) .. " res=" .. tostring(type(r) == "table" and "table" or r))
-    end
-    if C_UnitAuras and C_UnitAuras.GetUnitAuras then
-        local ok, r = pcall(C_UnitAuras.GetUnitAuras, unit, "HARMFUL")
-        ns.Print("  GetUnitAuras(HARMFUL): ok=" .. tostring(ok) .. " res=" .. tostring(type(r) == "table" and ("table#" .. #r) or r))
-    end
-    if C_UnitAuras and C_UnitAuras.GetAuraSlots then
-        local ok, a, b = pcall(C_UnitAuras.GetAuraSlots, unit, "HARMFUL")
-        ns.Print("  GetAuraSlots(HARMFUL): ok=" .. tostring(ok) .. " a=" .. tostring(a) .. " b=" .. tostring(b))
-    end
-    if UnitDebuff then
-        local ok, n, ic = pcall(UnitDebuff, unit, 1)
-        ns.Print("  UnitDebuff(1): ok=" .. tostring(ok) .. " n=" .. tostring(n) .. " ic=" .. tostring(ic))
-    end
-    if C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID then
-        ns.Print("  GetAuraDataByAuraInstanceID=exists")
-    end
-end
-

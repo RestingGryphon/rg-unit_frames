@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 ns.ADDON_NAME = addonName
 ns.TITLE = "RG's Simple Unit Frames"
-ns.VERSION = "0.1.6"
+ns.VERSION = "0.1.7"
 ns.FLAT_TEX = "Interface\\BUTTONS\\WHITE8X8"
 ns.FONT_PATH = "Fonts\\FRIZQT__.TTF"
 ns.RAID_ICON_TEX = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
@@ -259,10 +259,6 @@ local function HandleSlash(raw)
         ns.SetLocked(false)
     elseif cmd == "lock" then
         ns.SetLocked(true)
-    elseif cmd == "debug" then
-        if ns.Auras and ns.Auras.PrintDebug then
-            ns.Auras.PrintDebug("target")
-        end
     elseif cmd == "reset" then
         ns.ResetPositions()
     elseif cmd == "options" or cmd == "config" then
