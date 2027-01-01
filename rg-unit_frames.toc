@@ -2,7 +2,7 @@
 ## Title: RG's Simple Unit Frames
 ## Notes: Clean flat modern Player, Target, Pet, Target-of-Target, and Target-of-Target's-Target unit frames with portraits, cast bars, auras, threat, status/raid icons, and RG's Simple Profiles sync.
 ## Author: Resting Gryphon
-## Version: 0.3.1
+## Version: 0.3.2
 ## IconTexture: Interface\Icons\INV_Misc_Head_Human_01
 ## X-License: MIT
 ## SavedVariables: RGUnitFramesDB

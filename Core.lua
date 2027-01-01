@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 ns.ADDON_NAME = addonName
 ns.TITLE = "RG's Simple Unit Frames"
-ns.VERSION = "0.3.1"
+ns.VERSION = "0.3.2"
 ns.FLAT_TEX = "Interface\\BUTTONS\\WHITE8X8"
 ns.FONT_PATH = "Fonts\\FRIZQT__.TTF"
 ns.RAID_ICON_TEX = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"

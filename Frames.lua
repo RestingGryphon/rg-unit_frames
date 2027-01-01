@@ -14,6 +14,10 @@ local InCombatLockdown = InCombatLockdown
 local RegisterUnitWatch = RegisterUnitWatch
 local UnregisterUnitWatch = UnregisterUnitWatch
 local UnitExists = UnitExists
+local UnitIsUnit = UnitIsUnit
+local IsInRaid = IsInRaid
+local IsInGroup = IsInGroup
+local GetNumGroupMembers = GetNumGroupMembers
 local UnitName = UnitName
 local UnitLevel = UnitLevel
 local UnitClassification = UnitClassification
@@ -75,10 +79,49 @@ local function UpdateUnitThreat(uf)
         end
     elseif uf.unit == "target" then
         if UnitDetailedThreatSituation then
-            local ok, _, s, scaledPct = pcall(UnitDetailedThreatSituation, "player", "target")
+            local ok, isTanking, s, scaledPct, rawPct, myVal = pcall(UnitDetailedThreatSituation, "player", "target")
             if ok then
+                local tanking = ns.SafeBool(isTanking) == true
                 status = ns.SafeNumber(s)
                 pct = ns.SafeNumber(scaledPct)
+                local rPct = ns.SafeNumber(rawPct)
+                local myThreat = ns.SafeNumber(myVal)
+                if tanking and myThreat and myThreat > 0 then
+                    -- Compute uncapped lead over the next-highest unit (pet / party / raid).
+                    local nextThreat = 0
+                    local function checkUnit(u)
+                        if not u then return end
+                        local okE, ex = pcall(UnitExists, u)
+                        if not (okE and ns.SafeBool(ex) == true) then return end
+                        local okT, _, _, _, _, val = pcall(UnitDetailedThreatSituation, u, "target")
+                        if okT then
+                            local v = ns.SafeNumber(val)
+                            if v and v > nextThreat then nextThreat = v end
+                        end
+                    end
+                    checkUnit("pet")
+                    if IsInRaid and IsInRaid() and GetNumGroupMembers then
+                        local n = ns.SafeNumber(GetNumGroupMembers()) or 0
+                        for i = 1, n do
+                            local u = "raid" .. i
+                            local okSelf, isMe = pcall(UnitIsUnit, u, "player")
+                            if not (okSelf and ns.SafeBool(isMe) == true) then checkUnit(u) end
+                        end
+                    elseif IsInGroup and IsInGroup() and GetNumGroupMembers then
+                        local n = ns.SafeNumber(GetNumGroupMembers()) or 0
+                        for i = 1, n do
+                            checkUnit("party" .. i)
+                            checkUnit("partypet" .. i)
+                        end
+                    end
+                    if nextThreat > 0 then
+                        pct = (myThreat / nextThreat) * 100
+                    elseif rPct and rPct > 100 then
+                        pct = rPct
+                    end
+                elseif rPct and (not pct or rPct > pct) then
+                    pct = rPct
+                end
             end
         elseif UnitThreatSituation then
             local ok, s = pcall(UnitThreatSituation, "player", "target")
