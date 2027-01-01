@@ -30,6 +30,10 @@ local GetRaidTargetIndex = GetRaidTargetIndex
 local SetRaidTargetIconTexture = SetRaidTargetIconTexture
 local UnitThreatSituation = UnitThreatSituation
 local UnitDetailedThreatSituation = UnitDetailedThreatSituation
+local UnitGUID = UnitGUID
+local GetTime = GetTime
+local UnitHealthPercent = UnitHealthPercent
+local UnitPowerPercent = UnitPowerPercent
 local SetPortraitTexture = SetPortraitTexture
 
 local Frames = {}
@@ -39,6 +43,8 @@ local unitFrames = {}
 local pendingPositionApply = false
 local pendingBlizzardUpdate = false
 local hiddenBlizzard = {}
+local threatHistory = {}
+local threatTargetKey = nil
 
 local FRAME_CONFIG = {
     player = { globalName = "RGUnitFramesPlayer", width = 220, height = 52, portraitSide = "LEFT",  hasCastbar = true,  hasAuras = true },
@@ -77,12 +83,53 @@ local function UpdateUnitThreat(uf)
         end
     end
 
-    local c = (status and ns.THREAT_COLORS[status]) or ns.THREAT_COLORS[0]
-    ns.SetBorderColor(uf, c[1], c[2], c[3], 1)
+    local borderC = (status and ns.THREAT_COLORS[status]) or ns.THREAT_COLORS[0]
+    ns.SetBorderColor(uf, borderC[1], borderC[2], borderC[3], 1)
     if uf.threatText then
         if pct and pct > 0 then
-            uf.threatText:SetText(string_format("%d%%", math_floor(pct + 0.5)))
-            uf.threatText:SetTextColor(c[1], c[2], c[3], 1)
+            local now = GetTime()
+            local okG, guid = pcall(UnitGUID, "target")
+            local key = (okG and ns.SafeString(guid)) or "target"
+            if key ~= threatTargetKey then
+                threatTargetKey = key
+                threatHistory = {}
+            end
+            -- Prune samples older than 2.5s
+            local kept = {}
+            for i = 1, #threatHistory do
+                local s = threatHistory[i]
+                if now - s.t <= 2.5 then
+                    kept[#kept + 1] = s
+                end
+            end
+            kept[#kept + 1] = { t = now, pct = pct }
+            threatHistory = kept
+
+            local arrow = ""
+            local ref = nil
+            for i = 1, #threatHistory do
+                local s = threatHistory[i]
+                if now - s.t >= 0.4 then
+                    ref = s
+                    break
+                end
+            end
+            if ref then
+                local delta = pct - ref.pct
+                if delta > 0.5 then
+                    arrow = " ▲"
+                elseif delta < -0.5 then
+                    arrow = " ▼"
+                end
+            end
+
+            uf.threatText:SetText(string_format("%d%%%s", math_floor(pct + 0.5), arrow))
+            -- White by default; red when approaching or taking threat
+            if (status and status >= 2) or pct >= 85 then
+                uf.threatText:SetTextColor(1.0, 0.25, 0.25, 1)
+            else
+                uf.threatText:SetTextColor(1.0, 1.0, 1.0, 1)
+            end
         else
             uf.threatText:SetText("")
         end
@@ -258,10 +305,23 @@ function Frames.UpdateUnit(uf)
         local sMax = ns.SafeNumber(maxHp)
         if sHp and sMax and sMax > 0 then
             local pct = math_floor((sHp / sMax) * 100 + 0.5)
-            uf.hpText:SetText(string_format("%s (%d%%)", ns.FormatShortNumber(sHp), pct))
-        elseif hp ~= nil then
-            local okF = pcall(uf.hpText.SetText, uf.hpText, hp)
-            if not okF then uf.hpText:SetText("") end
+            uf.hpText:SetText(string_format("%s/%s (%d%%)", ns.FormatShortNumber(sHp), ns.FormatShortNumber(sMax), pct))
+        elseif hp ~= nil and maxHp ~= nil then
+            local pctVal = nil
+            if UnitHealthPercent then
+                local okPct, p = pcall(UnitHealthPercent, unit)
+                if okPct then pctVal = ns.SafeNumber(p) end
+            end
+            local okF
+            if pctVal then
+                okF = pcall(uf.hpText.SetFormattedText, uf.hpText, "%s/%s (%d%%)", hp, maxHp, math_floor(pctVal + 0.5))
+            else
+                okF = pcall(uf.hpText.SetFormattedText, uf.hpText, "%s/%s", hp, maxHp)
+            end
+            if not okF then
+                local okS = pcall(uf.hpText.SetText, uf.hpText, hp)
+                if not okS then uf.hpText:SetText("") end
+            end
         else
             uf.hpText:SetText("")
         end
@@ -281,10 +341,24 @@ function Frames.UpdateUnit(uf)
     local sMaxPw = ns.SafeNumber(maxPw)
     if uf.powerText then
         if sPw and sMaxPw and sMaxPw > 0 then
-            uf.powerText:SetText(ns.FormatShortNumber(sPw))
-        elseif pw ~= nil then
-            local okF = pcall(uf.powerText.SetText, uf.powerText, pw)
-            if not okF then uf.powerText:SetText("") end
+            local pct = math_floor((sPw / sMaxPw) * 100 + 0.5)
+            uf.powerText:SetText(string_format("%s/%s (%d%%)", ns.FormatShortNumber(sPw), ns.FormatShortNumber(sMaxPw), pct))
+        elseif pw ~= nil and maxPw ~= nil then
+            local pctVal = nil
+            if UnitPowerPercent then
+                local okPct, p = pcall(UnitPowerPercent, unit)
+                if okPct then pctVal = ns.SafeNumber(p) end
+            end
+            local okF
+            if pctVal then
+                okF = pcall(uf.powerText.SetFormattedText, uf.powerText, "%s/%s (%d%%)", pw, maxPw, math_floor(pctVal + 0.5))
+            else
+                okF = pcall(uf.powerText.SetFormattedText, uf.powerText, "%s/%s", pw, maxPw)
+            end
+            if not okF then
+                local okS = pcall(uf.powerText.SetText, uf.powerText, pw)
+                if not okS then uf.powerText:SetText("") end
+            end
         else
             uf.powerText:SetText("")
         end
@@ -522,6 +596,10 @@ local function CreateUnitFrame(unit)
                 ns.Castbar.Refresh(self.castbar)
             end
             return
+        end
+        if event == "PLAYER_TARGET_CHANGED" and self.unit == "target" then
+            threatHistory = {}
+            threatTargetKey = nil
         end
         Frames.UpdateUnit(self)
     end)
